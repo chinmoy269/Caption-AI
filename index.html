@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caption AI · Photo &amp; video captions</title>
+<link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head><body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="spark" viewBox="0 0 24 24"><path d="M10 3q0 9 8 9-8 0-8 9 0-9-8-9 8 0 8-9ZM19 2v6m-3-3h6M19 17v5m-2.5-2.5h5"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5v-1a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9q0 2 2 2"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+<header><div class="nav"><div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#146449" d="M1 12Q1 2 12 2h15q11 0 11 11v11q0 10-11 10h-9L7 40v-7Q1 31 1 24Z"/><path fill="#fff" d="M10 19q0-8 8-8v3q-4 1-4 4h4v7h-8zm11 0q0-8 8-8v3q-4 1-4 4h4v7h-8z"/></svg>Caption <span>AI</span></div>
+<button id="help"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2l-1.5 1.5v1M12 17h.01"/></svg>How it works</button></div></header>
+<main>
+<h1>Find the <em>right words.</em></h1>
+<p class="intro">Turn a photo or short video into captions that sound like you.</p>
+<form id="studio">
+<section id="drop">
+<div id="empty">
+<img src="/landscape.svg" alt="" width="260" height="156">
+<h2>Drop your photo or video here</h2>
+<p>or choose a file from your device</p>
+<button type="button" id="browse"><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4q0 2 2 2h12q2 0 2-2v-4"/></svg>Choose file</button>
+<small>JPG, PNG, WebP up to 10 MB<br>MP4 up to 50 MB · 60 seconds max</small>
+</div>
+<input id="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4" hidden>
+<div id="preview" hidden><img id="photo" alt="Selected photo" hidden><video id="video" controls playsinline preload="metadata" hidden></video>
+<div class="fileline"><span id="name"></span><button type="button" id="remove" aria-label="Remove file"><svg><use href="#cross"/></svg></button></div></div>
+</section>
+<section class="settings">
+<div class="row"><div><label for="language">Language</label>
+<select id="language"><option>English</option><option>Bengali</option><option>Hindi</option><option>Benglish</option><option>Hinglish</option><option>Marathi</option><option>Tamil</option><option>Telugu</option><option>Punjabi</option><option value="Other">Other language</option></select></div>
+<div><label for="style">Tone</label><select id="style"><option value="Auto">Auto detect</option><option>Casual</option><option>Poetic</option><option>Funny</option><option>Romantic</option><option>Emotional</option><option>Nostalgic</option><option>Confident</option><option>Minimal</option><option>Professional</option></select></div></div>
+<input id="custom" aria-label="Other language" maxlength="50" placeholder="Enter your language" hidden>
+<div><label for="note">Your idea <span>(optional)</span></label>
+<div class="note"><textarea id="note" maxlength="600" placeholder="e.g. Our last college performance together. Make it nostalgic, with a little humour."></textarea><small id="count">0 / 600</small></div></div>
+<fieldset><legend>Caption length</legend><div class="lengths">
+<label><input type="radio" name="length" value="Short, up to 12 words" checked><span>Short</span></label>
+<label><input type="radio" name="length" value="Medium, 1 or 2 sentences"><span>Medium</span></label>
+<label><input type="radio" name="length" value="Long, 3 to 5 sentences"><span>Long</span></label></div></fieldset>
+<div><button id="generate" class="primary"><svg><use href="#spark"/></svg><span>Generate captions</span></button>
+<p id="hint">5 suggestions per photo · 3 short captions per video</p></div>
+</section>
+</form>
+<p id="status" role="status"></p>
+<div class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" height="11" width="14" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>Generating captions sends your file and note to an external AI service. Avoid personal or sensitive content on the free tier.</span></div>
+<section id="results" hidden><div class="heading"><h2 tabindex="-1" id="title">Your captions</h2><button id="again">Regenerate</button></div><div id="list"></div></section>
+</main>
+<footer>&copy; <span id="year">2026</span> Chinmoy Samanta. All rights reserved.</footer>
+<dialog id="guide"><div class="heading"><h2>How it works</h2><button aria-label="Close" id="close"><svg><use href="#cross"/></svg></button></div>
+<p>1. Choose a photo or a short MP4. The preview stays in your browser.</p>
+<p>2. Pick a language and tone. Add a detail the camera missed, or leave your idea blank.</p>
+<p>3. Generate captions, then copy your favourite. The recommended caption appears first. Regenerating sends the file again and uses more quota.</p>
+<p>4. Pick a language below a caption to translate it. Only the original caption text is sent for translation. Switch back to Original at any time. Copy saves the version on screen.</p>
+<p>This app keeps no upload history. The AI service may retain and review files, notes and video audio on the free tier. Use only non-personal media and notes. Remove the file to clear the preview and results.</p></dialog>
+</body></html>
