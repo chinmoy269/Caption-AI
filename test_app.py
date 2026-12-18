@@ -18,7 +18,9 @@ def box(tag, data):
 
 def clip(seconds):
     header = struct.pack(">IIIII", 0, 0, 0, 1000, seconds*1000)
-    return box(b"ftyp", b"isom") + box(b"moov", box(b"mvhd", header))
+    media = box(b"hdlr",bytes(8)+b"vide") + box(b"minf",box(b"stbl",b""))
+    track = box(b"trak",box(b"mdia",media))
+    return box(b"ftyp", b"isom") + box(b"moov", box(b"mvhd", header)+track+box(b"udta",b"SECRET")) + box(b"mdat", b"sample")
 
 
 def response(req, timeout):
@@ -42,6 +44,7 @@ class LocalTest(unittest.TestCase):
             result = {"candidates":[{"content":{"parts":[{"text":json.dumps([expected])}]}}]}
             fake.return_value = io.BytesIO(json.dumps(result).encode())
             conn = HTTPConnection(app.HOST, port, timeout=5)
+            headers["X-Consent"] = self.grant("translate")
             conn.request("POST","/translate",json.dumps({"caption":"Dusk","target":target}),headers)
             res = conn.getresponse()
             self.assertEqual(res.status,200 if expected else 400)
@@ -59,12 +62,70 @@ class LocalTest(unittest.TestCase):
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
 
+    def post(self, path, data, token=""):
+        port = self.server.server_port
+        conn = HTTPConnection(app.HOST, port, timeout=5)
+        headers = {"Origin":f"http://127.0.0.1:{port}", "Content-Type":"application/json", "X-Consent":token}
+        conn.request("POST",path,json.dumps(data),headers)
+        res = conn.getresponse()
+        return res.status, json.loads(res.read())
+
+    def grant(self, action):
+        code, token = self.post("/permission",dict(action=action,terms=True,privacy=True,allow=True))
+        self.assertEqual(code,200)
+        return token
+
+    @patch("app.ask",return_value=["ok"])
+    def test_consent(self, ask):
+        data = dict(caption="hello", target="Hindi")
+        for key in ("allow","privacy","terms"):
+            params = dict(action="translate",terms=True,privacy=True,allow=True)
+            params[key] = False
+            self.assertEqual(self.post("/permission",params)[0],403)
+        self.assertEqual(self.post("/translate",data)[0],403)
+        self.assertEqual(self.post("/translate",data,self.grant("generate"))[0],403)
+        token = self.grant("translate")
+        self.assertEqual(self.post("/translate",data,token)[0],200)
+        self.assertEqual(self.post("/translate",data,token)[0],403)
+        expired = self.grant("translate")
+        self.server.consent.tokens[expired] = ("translate",0)
+        self.assertEqual(self.post("/translate",data,expired)[0],403)
+        self.assertEqual(ask.call_count,1)
+
+    def test_limit(self):
+        for i in range(15):
+            self.grant("generate")
+        self.assertEqual(self.post("/permission",dict(action="generate",terms=True,privacy=True,allow=True))[0],429)
+
+    def test_metadata(self):
+        import zlib
+        photo = base64.b64decode(sample())
+        tag = b"tEXtGPS"+bytes(1)+b"SECRET"
+        tagged = photo[:33]+struct.pack(">I",len(tag)-4)+tag+struct.pack(">I",zlib.crc32(tag))+photo[33:]
+        self.assertEqual(app.validate(tagged,"image/png"),photo)
+        clean = app.validate(clip(3),"video/mp4")
+        self.assertNotIn(b"SECRET",clean)
+        self.assertEqual(len(clean),len(clip(3)))
+        for data in (photo[:-1],photo+b"hidden",photo[:20]+bytes(300)):
+            self.assertRaises(ValueError,app.validate,data,"image/png")
+        self.assertRaises(ValueError,app.validate,clip(1)[:-6],"video/mp4")
+
+    def test_pages(self):
+        for url in ("/","/privacy","/terms"):
+            conn = HTTPConnection(app.HOST,self.server.server_port)
+            conn.request("GET",url)
+            res = conn.getresponse()
+            self.assertEqual(res.status,200)
+            self.assertEqual(res.getheader("Cache-Control"),"no-store")
+            self.assertIn(b"Caption AI",res.read())
+            conn.close()
+
     def call(self, data, mime, origin=None):
         port = self.server.server_port
         conn = HTTPConnection(app.HOST, port, timeout=5)
-        opts = dict(language="Bengali", note="শান্ত", style="Auto", length="Short")
+        opts = dict(language="Bengali", note="শান্ত", style="Auto", length="Short, up to 12 words")
         conn.request("POST","/generate",data,{"Origin":origin or f"http://127.0.0.1:{port}",
-            "Content-Type":mime,"X-Settings":base64.b64encode(json.dumps(opts).encode()).decode()})
+            "Content-Type":mime,"X-Consent":self.grant("generate"),"X-Settings":base64.b64encode(json.dumps(opts).encode()).decode()})
         res = conn.getresponse()
         return res.status, json.loads(res.read())
 

@@ -2,6 +2,60 @@
 const $ = id => document.getElementById(id);
 $('year').textContent = new Date().getFullYear();
 const form = $('studio');
+const permission = $('permission');
+const checks = [...permission.querySelectorAll('input')];
+function confirmUse(title, detail, transfer = true) {
+  if (permission.open) return Promise.resolve(false);
+  $('purpose').textContent = title;
+  $('detail').textContent = detail;
+  $('choices').hidden = !transfer;
+  checks.forEach(box => box.checked = false);
+  $('approve').disabled = transfer;
+  permission.onchange = () => $('approve').disabled = transfer && !checks.every(box => box.checked);
+  $('approve').onclick = () => permission.close('yes');
+  $('decline').onclick = () => permission.close('no');
+  permission.returnValue = 'no';
+  return new Promise(resolve => {
+    permission.onclose = () => {
+      const approved = permission.returnValue === 'yes' && (!transfer || checks.every(box => box.checked));
+      checks.forEach(box => box.checked = false);
+      resolve(approved);
+    };
+    permission.showModal();
+  });
+}
+async function grant(action) {
+  const response = await fetch('/permission', {method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({action,terms:true,privacy:true,allow:true})});
+  if (!response.ok) throw new Error('Permission unavailable. Wait a moment and try again.');
+  return response.json();
+}
+async function cleanPhoto() {
+  const image = $('photo');
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  const scale = Math.min(1, 2048 / Math.max(image.naturalWidth,image.naturalHeight));
+  canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+  canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+  const png = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+  if (!png || png.type !== 'image/png') throw new Error('Cannot prepare this photo privately.');
+  return png;
+}
+$('manage').onclick = () => {
+  $('forget').disabled = busy;
+  $('settings').showModal();
+};
+$('keep').onclick = () => $('settings').close();
+$('forget').onclick = () => {
+  if (busy) return;
+  clearFile();
+  form.reset();
+  $('custom').hidden = true;
+  $('count').textContent = '0 / 600';
+  $('settings').close();
+  status('Local selection and results cleared.');
+};
 let file, url, busy = false, previous = [], lastOptions = '';
 const isVideo = () => file?.type === 'video/mp4';
 function status(text = '') {
@@ -34,6 +88,8 @@ function clearFile() {
 async function selectFile(files) {
   if (busy || !files.length) return;
   const next = files[0];
+  $('file').value = '';
+  if (!await confirmUse('Allow a local preview?', 'Open this file in your browser to check its format and preview it? Nothing will be sent to the AI service.', false)) return;
   const movie = next.type === 'video/mp4';
   if (files.length !== 1) return status('Choose one file at a time.');
   if (!movie && !['image/jpeg','image/png','image/webp'].includes(next.type)) return status('Please use JPG, PNG, WebP or MP4.');
@@ -117,10 +173,12 @@ function translator(value, source, p, copy) {
     button.onclick = async () => {
       message.textContent = '';
       if (cache.has(lang)) return show(lang);
+      if (busy || !await confirmUse('Translate into '+lang+'?', 'Send the original caption and target language to the external AI service. No photo, video or note will be sent.')) return;
+      busy = true;
       message.textContent = 'Translating into '+lang+'…';
       for (const item of buttons.values()) item.disabled = true;
       try {
-        const res = await fetch('/translate',{method:'POST',headers:{'Content-Type':'application/json'},
+        const res = await fetch('/translate',{method:'POST',headers:{'Content-Type':'application/json','X-Consent':await grant('translate')},
           body:JSON.stringify({caption:value,target:lang})});
         const text = await res.json();
         if (!res.ok) {
@@ -133,6 +191,7 @@ function translator(value, source, p, copy) {
       } catch {
         message.textContent = 'Translation unavailable. Restart the local server and try again.';
       } finally {
+        busy = false;
         for (const item of buttons.values()) item.disabled = false;
       }
     };
@@ -188,6 +247,9 @@ form.onsubmit = async e => {
   const opts = {language, style:$('style').value, note:$('note').value.trim(),length:new FormData(form).get('length')};
   const snapshot = JSON.stringify(opts);
   if (lastOptions === snapshot) opts.previous = previous.map(s=>s.slice(0,240));
+  const media = isVideo() ? 'the video including sound and any remaining metadata' : 'a resized photo without embedded tags';
+  const extra = opts.previous ? ' This also sends previous suggestions.' : '';
+  if (!await confirmUse('Send for captions?', 'Send '+media+', your note and caption settings to the external AI service.'+extra)) return;
   const encoded = btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(opts))));
   const controls = [...form.querySelectorAll('button, input, textarea, select'), $('again')].filter(el=>!el.disabled);
   busy = true;
@@ -197,7 +259,8 @@ form.onsubmit = async e => {
   $('generate').lastChild.textContent = 'Writing captions…';
   $('again').textContent = 'Writing…';
   try {
-    const res = await fetch('/generate',{method:'POST',headers:{'X-Settings':encoded},body:file});
+    const body = isVideo() ? file : await cleanPhoto();
+    const res = await fetch('/generate',{method:'POST',headers:{'X-Settings':encoded,'X-Consent':await grant('generate')},body});
     const data = await res.json();
     if (!res.ok) throw new Error(typeof data === 'string' ? data : 'Generation failed.');
     previous = data;

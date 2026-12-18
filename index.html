@@ -14,7 +14,7 @@
 <main>
 <h1>Find the <em>right words.</em></h1>
 <p class="intro">Turn a photo or short video into captions that sound like you.</p>
-<form id="studio">
+<form id="studio" autocomplete="off">
 <section id="drop">
 <div id="empty">
 <img src="/landscape.svg" alt="" width="260" height="156">
@@ -43,14 +43,27 @@
 </section>
 </form>
 <p id="status" role="status"></p>
-<div class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" height="11" width="14" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>Generating captions sends your file and note to an external AI service. Avoid personal or sensitive content on the free tier.</span></div>
+<div class="privacy"><svg viewBox="0 0 24 24"><rect x="5" y="10" height="11" width="14" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><span>Generating captions sends your file and note to an external AI service. Never submit personal, sensitive or confidential content. Human review is possible.</span></div>
 <section id="results" hidden><div class="heading"><h2 tabindex="-1" id="title">Your captions</h2><button id="again">Regenerate</button></div><div id="list"></div></section>
 </main>
-<footer>&copy; <span id="year">2026</span> Chinmoy Samanta. All rights reserved.</footer>
+<dialog id="permission" aria-labelledby="purpose">
+<h2 id="purpose"></h2><p id="detail"></p>
+<div id="choices">
+<p>Free service inputs and outputs may be retained, reviewed by people and used to improve products. Never send personal, confidential or sensitive content.</p>
+<label><input type="checkbox" id="acceptTerms"> I agree to the <a target="_blank" rel="noopener" href="/terms">Terms &amp; Conditions</a>.</label>
+<label><input type="checkbox" id="readPolicy"> I have read the <a target="_blank" rel="noopener" href="/privacy">Privacy Policy</a>.</label>
+<label><input type="checkbox" id="allowOnce"> I permit this transfer for this request only.</label>
+</div>
+<div class="actions"><button id="decline" autofocus>Decline</button><button class="primary" id="approve">Allow once</button></div>
+</dialog>
+<dialog id="settings" aria-labelledby="settingsTitle"><h2 id="settingsTitle">Privacy settings</h2>
+<p>Every transfer needs fresh permission. No permissions are saved. Clear your selection, note, settings and captions here. This cannot recall submitted data or clear your clipboard.</p>
+<div class="actions"><button id="keep">Close</button><button id="forget" class="primary">Clear my data</button></div></dialog>
+<footer><nav><a href="/privacy" target="_blank" rel="noopener">Privacy Policy</a><a href="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</a><button id="manage">Privacy settings</button></nav>&copy; <span id="year">2026</span> Chinmoy Samanta. All rights reserved.</footer>
 <dialog id="guide"><div class="heading"><h2>How it works</h2><button aria-label="Close" id="close"><svg><use href="#cross"/></svg></button></div>
-<p>1. Choose a photo or a short MP4. The preview stays in your browser.</p>
+<p>1. Choose a photo or a short MP4 and allow a local preview. The preview stays in your browser.</p>
 <p>2. Pick a language and tone. Add a detail the camera missed, or leave your idea blank.</p>
-<p>3. Generate captions, then copy your favourite. The recommended caption appears first. Regenerating sends the file again and uses more quota.</p>
-<p>4. Pick a language below a caption to translate it. Only the original caption text is sent for translation. Switch back to Original at any time. Copy saves the version on screen.</p>
+<p>3. Review the sharing request and approve generation, then copy your favourite. The recommended caption appears first. Regenerating sends the file again and uses more quota.</p>
+<p>4. Pick a language below a caption to translate it. After permission, only the original caption and target language are sent for translation. Switch back to Original at any time. Copy saves the version on screen.</p>
 <p>This app keeps no upload history. The AI service may retain and review files, notes and video audio on the free tier. Use only non-personal media and notes. Remove the file to clear the preview and results.</p></dialog>
 </body></html>
